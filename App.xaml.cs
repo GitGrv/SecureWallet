@@ -1,17 +1,12 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+namespace SecureWallet;
 
-namespace SecureWallet
+public partial class App : Application
 {
-    public partial class App : Application
+    private readonly AppShell _appShell;
+    public App(AppShell appShell)
     {
-        public App()
-        {
-            InitializeComponent();
-        }
-
-        protected override Window CreateWindow(IActivationState? activationState)
-        {
-            return new Window(new AppShell());
-        }
+        InitializeComponent();
+        _appShell = appShell;
     }
+    protected override Window CreateWindow(IActivationState? activationState) => new(_appShell);
 }

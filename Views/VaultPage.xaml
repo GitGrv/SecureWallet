@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:SecureWallet.Models"
+             x:Class="SecureWallet.Views.VaultPage" Title="Documents">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="22,22,22,18" RowSpacing="18">
+        <VerticalStackLayout Spacing="5">
+            <Label Text="SECUREWALLET" FontSize="11" CharacterSpacing="1.8" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
+            <Label Text="Your documents" Style="{StaticResource PageTitle}" />
+            <Label Text="Your important documents, right here." TextColor="{AppThemeBinding Light=#64748B, Dark=#AAB8CA}" FontSize="14" />
+            <Label x:Name="PlatformNotice" IsVisible="False" Text="Secure storage for iOS is still in development." TextColor="{AppThemeBinding Light=#9A4C17, Dark=#FFC99A}" FontSize="12" />
+        </VerticalStackLayout>
+
+        <Border Grid.Row="1" Style="{StaticResource SurfaceCard}" Padding="4,0">
+            <SearchBar Placeholder="Find a document" Text="{Binding SearchText}" />
+        </Border>
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Documents}" SelectionMode="Single" SelectionChanged="OnDocumentSelected">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Spacing="10" VerticalOptions="Center" HorizontalOptions="Center" Padding="20">
+                    <Label Text="▤" FontSize="48" HorizontalTextAlignment="Center" TextColor="{StaticResource Primary}" />
+                    <Label Text="Your documents live here" FontSize="19" FontFamily="OpenSansSemibold" HorizontalTextAlignment="Center" />
+                    <Label Text="Take a photo or import a file to get started." TextColor="{AppThemeBinding Light=#64748B, Dark=#AAB8CA}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:VaultDocument">
+                    <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,10" Padding="16">
+                        <Grid ColumnDefinitions="60,*,Auto" ColumnSpacing="14">
+                            <Border Background="{AppThemeBinding Light=#E9EEFF, Dark=#293756}" Stroke="Transparent" StrokeShape="RoundRectangle 12" HeightRequest="72" WidthRequest="60">
+                                <Grid>
+                                    <Label Text="▤" FontSize="24" TextColor="{AppThemeBinding Light=#3158E0, Dark=#B9C9FF}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                    <Image Source="{Binding ThumbnailSource}" IsVisible="{Binding HasThumbnail}" Aspect="AspectFill" />
+                                </Grid>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                <Label Text="{Binding Name}" FontSize="16" FontFamily="OpenSansSemibold" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding DateLabel}" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#AAB8CA}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="26" TextColor="{AppThemeBinding Light=#94A3B8, Dark=#AAB8CA}" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button Text="Take photo" Clicked="OnCaptureClicked" HeightRequest="54" />
+            <Button Grid.Column="1" Text="Import file" Clicked="OnImportClicked" HeightRequest="54" BackgroundColor="{AppThemeBinding Light=#E8EDFF, Dark=#293756}" TextColor="{AppThemeBinding Light=#233B96, Dark=#D7E1FF}" />
+        </Grid>
+    </Grid>
+</ContentPage>

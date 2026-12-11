@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="SecureWallet.Views.DocumentPage" Title="Document">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20,16,20,20" RowSpacing="16">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Button Text="&#x2039;" Clicked="OnBackClicked" WidthRequest="48" HeightRequest="48" Padding="0" FontSize="28" BackgroundColor="{AppThemeBinding Light=#E8EDFF, Dark=#293756}" TextColor="{AppThemeBinding Light=#233B96, Dark=#D7E1FF}" />
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                <Label x:Name="DocumentName" FontFamily="OpenSansSemibold" FontSize="17" LineBreakMode="TailTruncation" />
+                <Label x:Name="DocumentDate" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#AAB8CA}" />
+            </VerticalStackLayout>
+        </Grid>
+        <Border Grid.Row="1" Stroke="Transparent" StrokeShape="RoundRectangle 20" Background="{AppThemeBinding Light=White, Dark=#1F2937}" Padding="8">
+            <Grid>
+                <Image x:Name="Photo" Aspect="AspectFit"><Image.GestureRecognizers><PinchGestureRecognizer PinchUpdated="OnPinchUpdated" /></Image.GestureRecognizers></Image>
+                <VerticalStackLayout x:Name="FileActions" IsVisible="False" VerticalOptions="Center" HorizontalOptions="Center" Spacing="14" Padding="20">
+                    <Label Text="File" FontSize="32" HorizontalTextAlignment="Center" TextColor="{StaticResource Primary}" />
+                    <Label Text="Open this file with another app on your device." HorizontalTextAlignment="Center" />
+                    <Button Text="Open file" Clicked="OnOpenFileClicked" />
+                </VerticalStackLayout>
+                <Grid x:Name="PdfControls" IsVisible="False" VerticalOptions="End" HorizontalOptions="Center" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="12" BackgroundColor="{AppThemeBinding Light=#E8EDFF, Dark=#293756}">
+                    <Button Text="&#x2039;" Clicked="OnPreviousPageClicked" />
+                    <Label x:Name="PageNumber" Grid.Column="1" VerticalOptions="Center" />
+                    <Button Grid.Column="2" Text="&#x203a;" Clicked="OnNextPageClicked" />
+                </Grid>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button Text="Rename" Clicked="OnRenameClicked" HeightRequest="52" BackgroundColor="{AppThemeBinding Light=#E8EDFF, Dark=#293756}" TextColor="{AppThemeBinding Light=#233B96, Dark=#D7E1FF}" />
+            <Button Grid.Column="1" Text="Delete" Clicked="OnDeleteClicked" HeightRequest="52" BackgroundColor="{AppThemeBinding Light=#FCE8E8, Dark=#4C252C}" TextColor="{AppThemeBinding Light=#9C3333, Dark=#FFD4D4}" />
+        </Grid>
+    </Grid>
+</ContentPage>

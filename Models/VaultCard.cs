@@ -1,0 +1,3 @@
+using Microsoft.Maui.Graphics;
+namespace SecureWallet.Models;
+public sealed class VaultCard { public string Id { get; init; } = Guid.NewGuid().ToString("N"); public required string Title { get; init; } public required CardCategory Category { get; init; } public required string MaskedIdentifier { get; init; } public required string AccentHex { get; init; } [System.Text.Json.Serialization.JsonIgnore] public string CategoryLabel => Category switch { CardCategory.Pan => "PAN", CardCategory.CreditCard => "CREDIT CARD", CardCategory.DrivingLicence => "DRIVING LICENCE", _ => "AADHAAR" }; [System.Text.Json.Serialization.JsonIgnore] public Color AccentColor => Color.FromArgb(AccentHex); }
