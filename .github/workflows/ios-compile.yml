@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Check encrypted storage
+        run: dotnet run --project tests/EncryptedDocumentStore.Checks/EncryptedDocumentStore.Checks.csproj
       - name: Install iOS workload
         run: dotnet workload install maui-ios
       - name: Compile for iOS simulator
