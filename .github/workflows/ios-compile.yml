@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import glob, json, subprocess
+          import glob, json, subprocess, time
           data = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))
           phones = [d for runtime, devices in data['devices'].items() if 'iOS' in runtime for d in devices if d['name'].startswith('iPhone') and d.get('isAvailable')]
           if not phones:
@@ -52,4 +52,16 @@ jobs:
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device, '-b'], check=True)
           subprocess.run(['xcrun', 'simctl', 'install', device, apps[0]], check=True)
           subprocess.run(['xcrun', 'simctl', 'launch', device, 'com.companyname.securewallet'], check=True)
+          time.sleep(10)
+          processes = subprocess.check_output(['xcrun', 'simctl', 'spawn', device, 'launchctl', 'list'], text=True)
+          if not any('com.companyname.securewallet' in line and line.split()[0].isdigit() for line in processes.splitlines()):
+              raise SystemExit('App exited unexpectedly after launch')
+          print('App remained running after launch')
+          subprocess.run(['xcrun', 'simctl', 'io', device, 'screenshot', 'ios-startup.png'], check=True)
           PY
+      - name: Save simulator screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-startup
+          path: ios-startup.png
+          retention-days: 3
