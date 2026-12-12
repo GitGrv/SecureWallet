@@ -79,6 +79,8 @@ jobs:
           path: ios-startup.png
           retention-days: 3
           if-no-files-found: ignore
+      - name: Verify the lock screen
+        run: swift tests/ios/check-startup.swift ios-startup.png
       - name: Compile unsigned iPhone device build
         run: >-
           dotnet build SecureWallet.csproj -f net10.0-ios -c Debug
