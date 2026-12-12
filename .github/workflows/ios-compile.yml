@@ -47,6 +47,8 @@ jobs:
           apps = glob.glob('bin/Debug/net10.0-ios/iossimulator-arm64/*.app')
           if len(apps) != 1:
               raise SystemExit(f'Expected one simulator app, found {len(apps)}')
+          # Simulator binaries need a valid local ad-hoc signature on Apple Silicon.
+          subprocess.run(['codesign', '--force', '--deep', '--sign', '-', apps[0]], check=True)
           if phones[0]['state'] != 'Booted':
               subprocess.run(['xcrun', 'simctl', 'boot', device], check=True)
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device, '-b'], check=True)
