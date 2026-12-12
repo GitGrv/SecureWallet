@@ -1,0 +1,28 @@
+name: iOS simulator compile
+
+# Compile-only check. This does not sign or distribute an iPhone app.
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/ios-vault]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install iOS workload
+        run: dotnet workload install maui-ios
+      - name: Compile for iOS simulator
+        run: >-
+          dotnet build SecureWallet.csproj -f net10.0-ios -c Debug
+          -p:TargetFrameworks=net10.0-ios
+          -p:RuntimeIdentifier=iossimulator-arm64
+          -p:EnableCodeSigning=false

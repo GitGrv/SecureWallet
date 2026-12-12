@@ -1,5 +1,11 @@
 # Development status
 
+## iOS work in progress
+
+- Added an encrypted document store, device-only user-presence Keychain key, lock screen, background locking, photo/file import and in-app PDF rendering. These features have not been tested on an Apple simulator or device and must not be used for real documents yet.
+- Standalone store checks cover encrypted round trips, renaming, deletion, locked access and altered ciphertext. iOS source compiled against local .NET 11 iOS references; the project itself targets .NET 10 and requires a separate Apple-hosted build.
+- A GitHub Actions workflow builds for an iOS simulator on a cloud Mac. It does not produce a signed app; Apple signing, distribution, lifecycle and device testing are still needed.
+
 ## Current direction: simple Android document vault
 
 - File support added: encrypted import of files up to 25 MB, in-app PDF preview, and explicit sharing to a compatible app for other file types. Existing photos remain compatible. On an Android 15 emulator, the release build imported a two-page PDF and a text file, navigated the PDF pages and handed the text file to the system HTML viewer after the sharing warning. Physical-device testing remains.

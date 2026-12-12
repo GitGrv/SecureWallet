@@ -21,5 +21,5 @@ dotnet build -t:Run -f net10.0-android
 - **There is no backup or restore yet.** Android backup is disabled. Uninstalling the app or losing/resetting the device can permanently remove the saved images and their device-bound key. Keep your physical originals and another copy; do not use this prototype as the only copy.
 - The system camera or file picker can create temporary plaintext copies outside the vault. The app tries to remove its own picker-cache copy after processing, but cannot control copies saved by other apps or cleanup after interruption.
 - The Android 15 emulator has been used for initial testing, but physical-device testing and a full security review are still needed. Use test files until then.
-- The iOS interface compiles, but secure document storage and authentication are not implemented there. It cannot save documents yet; building and testing on an iPhone requires a Mac with Xcode.
+- iOS storage, authentication and file handling are in development and have not yet been validated on a simulator or device. Do not use the iOS build with real documents. An Apple-hosted build and signing are required for iPhone installation.
 - The Android release manifest does not request internet access. The .NET Android toolchain automatically adds internet permission to debug builds for the debugger.

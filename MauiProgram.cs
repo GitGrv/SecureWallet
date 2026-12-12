@@ -23,6 +23,11 @@ public static class MauiProgram
         builder.Services.AddSingleton<SecureWallet.Platforms.Android.EncryptedCardVaultService>();
         builder.Services.AddSingleton<ICardVaultService>(sp => sp.GetRequiredService<SecureWallet.Platforms.Android.EncryptedCardVaultService>());
         builder.Services.AddSingleton<IDocumentVault>(sp => sp.GetRequiredService<SecureWallet.Platforms.Android.EncryptedCardVaultService>());
+#elif IOS
+        builder.Services.AddSingleton<ICardVaultService, DummyCardVaultService>();
+        builder.Services.AddSingleton<IDocumentVault>(_ => new EncryptedDocumentStore(
+            SecureWallet.Platforms.iOS.IosVaultSession.DirectoryPath,
+            SecureWallet.Platforms.iOS.IosVaultSession.GetKey));
 #else
         builder.Services.AddSingleton<ICardVaultService, DummyCardVaultService>();
         builder.Services.AddSingleton<IDocumentVault, UnavailableDocumentVault>();

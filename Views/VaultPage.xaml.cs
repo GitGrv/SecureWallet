@@ -2,6 +2,11 @@ using System.Security.Cryptography;
 using SecureWallet.Interfaces;
 using SecureWallet.Models;
 using SecureWallet.ViewModels;
+#if ANDROID
+using VaultSession = SecureWallet.Platforms.Android.VaultSession;
+#elif IOS
+using VaultSession = SecureWallet.Platforms.iOS.IosVaultSession;
+#endif
 
 namespace SecureWallet.Views;
 
@@ -9,7 +14,7 @@ public partial class VaultPage : ContentPage
 {
     private readonly DocumentsViewModel _viewModel;
     private readonly IDocumentVault _vault;
-#if ANDROID
+#if ANDROID || IOS
     private const int MaxFileBytes = 25 * 1024 * 1024;
     private bool _picking;
 #endif
@@ -19,9 +24,9 @@ public partial class VaultPage : ContentPage
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
         _vault = vault;
-#if ANDROID
-        Loaded += (_, _) => SecureWallet.Platforms.Android.VaultSession.Changed += OnSessionChanged;
-        Unloaded += (_, _) => { SecureWallet.Platforms.Android.VaultSession.Changed -= OnSessionChanged; _viewModel.Clear(); };
+#if ANDROID || IOS
+        Loaded += (_, _) => VaultSession.Changed += OnSessionChanged;
+        Unloaded += (_, _) => { VaultSession.Changed -= OnSessionChanged; _viewModel.Clear(); };
 #else
         PlatformNotice.IsVisible = true;
 #endif
@@ -30,14 +35,14 @@ public partial class VaultPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-#if ANDROID
-        if (SecureWallet.Platforms.Android.VaultSession.IsUnlocked) await ReloadAsync();
+#if ANDROID || IOS
+        if (VaultSession.IsUnlocked) await ReloadAsync();
 #else
         await Task.CompletedTask;
 #endif
     }
 
-#if ANDROID
+#if ANDROID || IOS
     private async void OnSessionChanged(bool unlocked)
     {
         if (!unlocked) { _viewModel.Clear(); return; }
@@ -46,16 +51,16 @@ public partial class VaultPage : ContentPage
 
     private static async Task WaitForUnlockAsync()
     {
-        if (SecureWallet.Platforms.Android.VaultSession.IsUnlocked) return;
+        if (VaultSession.IsUnlocked) return;
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void Changed(bool unlocked) { if (unlocked) ready.TrySetResult(); }
-        SecureWallet.Platforms.Android.VaultSession.Changed += Changed;
+        VaultSession.Changed += Changed;
         try
         {
-            if (SecureWallet.Platforms.Android.VaultSession.IsUnlocked) return;
+            if (VaultSession.IsUnlocked) return;
             await ready.Task;
         }
-        finally { SecureWallet.Platforms.Android.VaultSession.Changed -= Changed; }
+        finally { VaultSession.Changed -= Changed; }
     }
 #endif
 
@@ -70,7 +75,7 @@ public partial class VaultPage : ContentPage
 
     private async Task AddFileAsync(bool camera)
     {
-#if !ANDROID
+#if !ANDROID && !IOS
         await DisplayAlertAsync("Not available yet", "Secure document storage is not available on this platform yet.", "OK");
 #else
         if (_picking) return;
@@ -113,7 +118,18 @@ public partial class VaultPage : ContentPage
             var now = DateTimeOffset.Now;
             var originalName = Path.GetFileName(file.FileName ?? string.Empty);
             var extension = Path.GetExtension(originalName).TrimStart('.').ToLowerInvariant();
+#if ANDROID
             var contentType = camera ? "image/jpeg" : global::Android.Webkit.MimeTypeMap.Singleton?.GetMimeTypeFromExtension(extension) ?? file.ContentType ?? "application/octet-stream";
+#else
+            var contentType = camera ? "image/jpeg" : extension switch
+            {
+                "pdf" => "application/pdf", "jpg" or "jpeg" => "image/jpeg", "png" => "image/png",
+                "heic" => "image/heic", "gif" => "image/gif", "webp" => "image/webp",
+                "txt" => "text/plain", "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                _ => file.ContentType ?? "application/octet-stream"
+            };
+#endif
             var name = camera ? $"Document · {now:dd MMM yyyy, h:mm tt}" : originalName;
             if (string.IsNullOrWhiteSpace(name)) name = $"Document · {now:dd MMM yyyy, h:mm tt}";
             if (name.Length > 100) name = name[..100];
@@ -127,7 +143,9 @@ public partial class VaultPage : ContentPage
         finally
         {
             if (bytes != null) CryptographicOperations.ZeroMemory(bytes);
+#if ANDROID
             if (file != null) DeletePickerCacheCopy(file);
+#endif
             _picking = false;
         }
 #endif

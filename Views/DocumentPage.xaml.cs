@@ -1,6 +1,11 @@
 using System.Security.Cryptography;
 using SecureWallet.Interfaces;
 using SecureWallet.Models;
+#if ANDROID
+using VaultSession = SecureWallet.Platforms.Android.VaultSession;
+#elif IOS
+using VaultSession = SecureWallet.Platforms.iOS.IosVaultSession;
+#endif
 
 namespace SecureWallet.Views;
 
@@ -23,9 +28,9 @@ public partial class DocumentPage : ContentPage
         _vault = vault;
         DocumentName.Text = document.Name;
         DocumentDate.Text = document.DateLabel;
-#if ANDROID
-        Loaded += (_, _) => SecureWallet.Platforms.Android.VaultSession.Changed += OnSessionChanged;
-        Unloaded += (_, _) => SecureWallet.Platforms.Android.VaultSession.Changed -= OnSessionChanged;
+#if ANDROID || IOS
+        Loaded += (_, _) => VaultSession.Changed += OnSessionChanged;
+        Unloaded += (_, _) => VaultSession.Changed -= OnSessionChanged;
 #endif
     }
 
@@ -33,8 +38,8 @@ public partial class DocumentPage : ContentPage
     {
         base.OnAppearing();
         _visible = true;
-#if ANDROID
-        if (!SecureWallet.Platforms.Android.VaultSession.IsUnlocked) return;
+#if ANDROID || IOS
+        if (!VaultSession.IsUnlocked) return;
 #endif
         await LoadImageAsync();
     }
@@ -46,7 +51,7 @@ public partial class DocumentPage : ContentPage
         base.OnDisappearing();
     }
 
-#if ANDROID
+#if ANDROID || IOS
     private async void OnSessionChanged(bool unlocked)
     {
         if (!unlocked) { ClearImage(); return; }
@@ -67,7 +72,7 @@ public partial class DocumentPage : ContentPage
             PdfControls.IsVisible = _document.IsPdf;
             if (_document.IsImage)
                 Photo.Source = ImageSource.FromStream(() => new MemoryStream(bytes, writable: false));
-#if ANDROID
+#if ANDROID || IOS
             else if (_document.IsPdf)
                 RenderPdfPage();
 #endif
@@ -86,11 +91,15 @@ public partial class DocumentPage : ContentPage
         _imageBytes = null;
     }
 
-#if ANDROID
+#if ANDROID || IOS
     private void RenderPdfPage()
     {
         if (_imageBytes == null) return;
+#if ANDROID
         var rendered = SecureWallet.Platforms.Android.PdfPreview.Render(_imageBytes, _pdfPage);
+#else
+        var rendered = SecureWallet.Platforms.iOS.PdfPreview.Render(_imageBytes, _pdfPage);
+#endif
         Photo.Source = null;
         if (_pdfPreview != null) CryptographicOperations.ZeroMemory(_pdfPreview);
         _pdfPreview = rendered.Image;
@@ -101,13 +110,13 @@ public partial class DocumentPage : ContentPage
 #endif
     private void OnPreviousPageClicked(object? sender, EventArgs e)
     {
-#if ANDROID
+#if ANDROID || IOS
         if (_pdfPage > 0) { _pdfPage--; RenderPdfPage(); }
 #endif
     }
     private void OnNextPageClicked(object? sender, EventArgs e)
     {
-#if ANDROID
+#if ANDROID || IOS
         if (_pdfPage + 1 < _pdfPageCount) { _pdfPage++; RenderPdfPage(); }
 #endif
     }
@@ -118,6 +127,11 @@ public partial class DocumentPage : ContentPage
         if (!await DisplayAlertAsync("Open in another app?", "A temporary copy will be shared with the app you choose. That app may keep a copy or connect to the internet.", "Continue", "Cancel")) return;
         try { SecureWallet.Platforms.Android.ExternalDocument.Open(_imageBytes, _document.ContentType, _document.OriginalFileName); }
         catch (Exception) { await DisplayAlertAsync("Couldn't open file", "Install an app that can open this file type and try again.", "OK"); }
+#elif IOS
+        if (_imageBytes == null) return;
+        if (!await DisplayAlertAsync("Open in another app?", "A temporary copy will be shared with the app you choose. That app may keep a copy or connect to the internet.", "Continue", "Cancel")) return;
+        try { await SecureWallet.Platforms.iOS.ExternalDocument.OpenAsync(_imageBytes, _document.OriginalFileName); }
+        catch (Exception) { await DisplayAlertAsync("Couldn't open file", "No compatible app could open this file.", "OK"); }
 #endif
     }
 

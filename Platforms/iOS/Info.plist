@@ -3,7 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Use Face ID to unlock your personal card vault.</string>
+	<string>Use Face ID to unlock your saved documents.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos of documents to save in your vault.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose document photos to save in your vault.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIDeviceFamily</key>
