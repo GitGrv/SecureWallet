@@ -21,11 +21,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.405
+      - name: Select .NET 10 SDK
+        run: printf '%s\n' '{"sdk":{"version":"10.0.405","rollForward":"disable"}}' > global.json
       - name: Check encrypted storage
         run: dotnet run --project tests/EncryptedDocumentStore.Checks/EncryptedDocumentStore.Checks.csproj
       - name: Install iOS workload
-        run: dotnet workload install maui-ios
+        run: dotnet workload install maui-ios --version 10.0.401
       - name: Compile for iOS simulator
         run: >-
           dotnet build SecureWallet.csproj -f net10.0-ios -c Debug
