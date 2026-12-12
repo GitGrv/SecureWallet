@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-compile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   compile:
     runs-on: macos-latest
