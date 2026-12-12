@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import glob, json, subprocess, time
+          import glob, json, os, subprocess, time
           data = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))
           phones = [d for runtime, devices in data['devices'].items() if 'iOS' in runtime for d in devices if d['name'].startswith('iPhone') and d.get('isAvailable')]
           if not phones:
@@ -51,17 +51,31 @@ jobs:
               subprocess.run(['xcrun', 'simctl', 'boot', device], check=True)
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device, '-b'], check=True)
           subprocess.run(['xcrun', 'simctl', 'install', device, apps[0]], check=True)
-          subprocess.run(['xcrun', 'simctl', 'launch', device, 'com.companyname.securewallet'], check=True)
+          launched = subprocess.check_output(['xcrun', 'simctl', 'launch', '--stdout=' + os.path.abspath('ios-app.log'), '--stderr=' + os.path.abspath('ios-app-error.log'), device, 'com.companyname.securewallet'], text=True)
+          print(launched, flush=True)
+          pid = int(launched.strip().rsplit(' ', 1)[-1])
           time.sleep(10)
-          processes = subprocess.check_output(['xcrun', 'simctl', 'spawn', device, 'launchctl', 'list'], text=True)
-          if not any('com.companyname.securewallet' in line and line.split()[0].isdigit() for line in processes.splitlines()):
+          subprocess.run(['xcrun', 'simctl', 'io', device, 'screenshot', 'ios-startup.png'], check=False)
+          try:
+              os.kill(pid, 0)
+          except ProcessLookupError:
+              for path in ('ios-app.log', 'ios-app-error.log'):
+                  if os.path.exists(path):
+                      print(f'--- {path} ---')
+                      with open(path, errors='replace') as log:
+                          print(log.read()[-20000:])
+              reports = sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/*SecureWallet*')))
+              if reports:
+                  with open(reports[-1], errors='replace') as report:
+                      print(report.read()[-20000:])
               raise SystemExit('App exited unexpectedly after launch')
           print('App remained running after launch')
-          subprocess.run(['xcrun', 'simctl', 'io', device, 'screenshot', 'ios-startup.png'], check=True)
           PY
       - name: Save simulator screenshot
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-startup
           path: ios-startup.png
           retention-days: 3
+          if-no-files-found: ignore
