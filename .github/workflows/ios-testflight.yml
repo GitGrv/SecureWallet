@@ -1,0 +1,101 @@
+name: Sign and upload iOS beta
+
+# This workflow is manual. It requires an Apple Developer membership, an
+# existing App Store Connect app, and repository-owned signing credentials.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+      IOS_SIGNING_IDENTITY: ${{ vars.IOS_SIGNING_IDENTITY }}
+      IOS_PROFILE_UUID: ${{ vars.IOS_PROFILE_UUID }}
+      APPSTORE_API_KEY_ID: ${{ vars.APPSTORE_API_KEY_ID }}
+      APPSTORE_ISSUER_ID: ${{ vars.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.405
+      - name: Select .NET 10 SDK
+        run: printf '%s\n' '{"sdk":{"version":"10.0.405","rollForward":"disable"}}' > global.json
+      - name: Validate configuration
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -eu
+          for name in IOS_BUNDLE_ID IOS_SIGNING_IDENTITY IOS_PROFILE_UUID APPSTORE_API_KEY_ID APPSTORE_ISSUER_ID IOS_CERTIFICATE_BASE64 IOS_CERTIFICATE_PASSWORD IOS_PROFILE_BASE64 APPSTORE_API_PRIVATE_KEY; do
+            if [[ -z "${!name:-}" ]]; then echo "Missing required GitHub variable or secret: $name" >&2; exit 1; fi
+          done
+          [[ "$IOS_PROFILE_UUID" =~ ^[0-9a-fA-F-]{36}$ ]]
+          [[ "$APPSTORE_API_KEY_ID" =~ ^[a-zA-Z0-9]+$ ]]
+          [[ "$IOS_BUNDLE_ID" =~ ^[a-zA-Z0-9.-]+$ ]]
+      - name: Install iOS workload
+        run: dotnet workload install maui-ios --version 10.0.401
+      - name: Install signing material
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          target = Path(os.environ['RUNNER_TEMP'])
+          for name, filename in [('IOS_CERTIFICATE_BASE64', 'ios-signing.p12'), ('IOS_PROFILE_BASE64', 'ios.mobileprovision')]:
+              (target / filename).write_bytes(base64.b64decode(''.join(os.environ[name].split()), validate=True))
+          PY
+          security cms -D -i "$RUNNER_TEMP/ios.mobileprovision" > "$RUNNER_TEMP/ios-profile.plist"
+          actual_uuid=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/ios-profile.plist")
+          [[ "$actual_uuid" == "$IOS_PROFILE_UUID" ]] || { echo 'Provisioning profile UUID does not match.' >&2; exit 1; }
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/ios.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$IOS_PROFILE_UUID.mobileprovision"
+          keychain_password=$(openssl rand -hex 32)
+          keychain="$RUNNER_TEMP/securewallet-signing.keychain-db"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/ios-signing.p12" -k "$keychain" -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+      - name: Build signed iPhone app
+        shell: bash
+        run: |
+          set -eu
+          dotnet publish SecureWallet.csproj -f net10.0-ios -c Release \
+            -p:TargetFrameworks=net10.0-ios -p:RuntimeIdentifier=ios-arm64 \
+            -p:ArchiveOnBuild=true -p:ApplicationId="$IOS_BUNDLE_ID" \
+            -p:ApplicationVersion="$GITHUB_RUN_NUMBER" \
+            -p:CodesignKey="$IOS_SIGNING_IDENTITY" -p:CodesignProvision="$IOS_PROFILE_UUID"
+          python3 - <<'PY'
+          import glob, os
+          matches = glob.glob('bin/Release/net10.0-ios/ios-arm64/publish/*.ipa')
+          if len(matches) != 1:
+              raise SystemExit(f'Expected exactly one signed IPA; found {len(matches)}')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write('SIGNED_IPA=' + matches[0] + '\n')
+          PY
+      - name: Upload to TestFlight
+        env:
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/appstore-keys"
+          mkdir -p "$API_PRIVATE_KEYS_DIR"
+          printf '%s' "$APPSTORE_API_PRIVATE_KEY" > "$API_PRIVATE_KEYS_DIR/AuthKey_${APPSTORE_API_KEY_ID}.p8"
+          xcrun altool --upload-app -f "$SIGNED_IPA" -t ios --apiKey "$APPSTORE_API_KEY_ID" --apiIssuer "$APPSTORE_ISSUER_ID"

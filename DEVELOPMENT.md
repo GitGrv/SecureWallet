@@ -2,9 +2,9 @@
 
 ## iOS work in progress
 
-- Added an encrypted document store, device-only user-presence Keychain key, lock screen, background locking, photo/file import and in-app PDF rendering. These features have not been tested on an Apple simulator or device and must not be used for real documents yet.
-- Standalone store checks cover encrypted round trips, renaming, deletion, locked access and altered ciphertext. iOS source compiled against local .NET 11 iOS references; the project itself targets .NET 10 and requires a separate Apple-hosted build.
-- A GitHub Actions workflow builds for an iOS simulator on a cloud Mac. It does not produce a signed app; Apple signing, distribution, lifecycle and device testing are still needed.
+- Added an encrypted document store, device-only user-presence Keychain key, lock screen, background locking, photo/file import and in-app PDF rendering. The iOS flows have not been tested end-to-end or on an iPhone; do not use with real documents yet.
+- Standalone store checks cover encrypted round trips, renaming, deletion, locked access and altered ciphertext. GitHub Actions built for the iOS simulator and an unsigned arm64 iPhone, launched the simulator app, and verified the lock-screen text.
+- A manually dispatched TestFlight workflow is prepared but has not been run. It requires an Apple Developer membership, an App Store Connect app, signing certificate and profile, and an App Store Connect API key configured as GitHub variables/secrets. GitHub's manual dispatch requires the workflow to exist on the default branch. Signing, distribution, lifecycle and physical-device testing remain.
 
 ## Current direction: simple Android document vault
 
